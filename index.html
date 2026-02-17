@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SORT.EXE — Algorithm Visualizer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700;800&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #0c0c0e;
+    --surface: #141418;
+    --surface2: #1a1a20;
+    --surface3: #222228;
+    --border: #2a2a33;
+    --text: #c8c8d0;
+    --text-dim: #66666e;
+    --accent: #e8364f;
+    --accent-glow: rgba(232, 54, 79, 0.3);
+    --compare: #f59e0b;
+    --swap: #e8364f;
+    --sorted: #10b981;
+    --active: #3b82f6;
+    --pivot: #a855f7;
+    --terminal-bg: #0a0a0c;
+    --terminal-green: #4ade80;
+    --terminal-red: #f87171;
+    --terminal-yellow: #fbbf24;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  .header {
+    padding: 24px 32px 0;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 26px;
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+
+  .header h1 span { color: var(--accent); }
+
+  .header .tag {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 3px;
+  }
+
+  .controls {
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .algo-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  .algo-btn:hover { border-color: var(--accent); color: var(--text); background: var(--surface2); }
+
+  .algo-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 16px var(--accent-glow);
+  }
+
+  .algo-btn.custom-active {
+    background: #7c3aed;
+    border-color: #7c3aed;
+    color: #fff;
+    box-shadow: 0 0 16px rgba(124, 58, 237, 0.3);
+  }
+
+  .sep { width: 1px; height: 26px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+
+  .action-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .action-btn.run {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 16px var(--accent-glow);
+  }
+
+  .action-btn.run:hover { box-shadow: 0 0 30px var(--accent-glow); transform: translateY(-1px); }
+  .action-btn.run:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+  .action-btn:hover:not(:disabled) { border-color: var(--text-dim); background: var(--surface2); }
+
+  .slider-group { display: flex; align-items: center; gap: 6px; }
+
+  .slider-group label {
+    font-size: 10px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
+  }
+
+  .slider-group input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 80px; height: 3px; background: var(--border); border-radius: 2px; outline: none;
+  }
+
+  .slider-group input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--accent); cursor: pointer; box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  .slider-val { font-size: 11px; color: var(--accent); font-weight: 700; min-width: 24px; text-align: right; }
+
+  .sound-toggle {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-dim);
+    font-size: 14px; width: 30px; height: 30px; border-radius: 4px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0;
+  }
+
+  .sound-toggle.on { border-color: var(--accent); color: var(--accent); }
+
+  .main-area { padding: 0 32px; display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .main-area.with-terminal { grid-template-columns: 1fr 420px; }
+
+  .visualizer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    height: calc(100vh - 280px);
+    min-height: 250px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1px;
+    padding: 16px 10px 0;
+  }
+
+  .visualizer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .bar {
+    flex: 1; max-width: 50px; min-width: 1px;
+    background: var(--active); border-radius: 1px 1px 0 0;
+    position: relative; transition: background 0.06s; transform-origin: bottom;
+  }
+
+  .bar.comparing { background: var(--compare) !important; box-shadow: 0 0 10px rgba(245,158,11,0.35); }
+  .bar.swapping { background: var(--swap) !important; box-shadow: 0 0 14px var(--accent-glow); }
+  .bar.sorted { background: var(--sorted) !important; box-shadow: 0 0 6px rgba(16,185,129,0.25); }
+  .bar.pivot { background: var(--pivot) !important; box-shadow: 0 0 10px rgba(168,85,247,0.35); }
+  .bar.active { background: #fff !important; box-shadow: 0 0 14px rgba(255,255,255,0.25); }
+
+  /* Terminal */
+  .terminal-panel {
+    display: none; flex-direction: column;
+    background: var(--terminal-bg); border: 1px solid var(--border); border-radius: 6px;
+    overflow: hidden; height: calc(100vh - 280px); min-height: 250px;
+  }
+
+  .terminal-panel.visible { display: flex; }
+
+  .terminal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+
+  .terminal-header .title {
+    font-size: 11px; font-weight: 700; color: var(--text-dim);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .terminal-header .title::before { content: '>'; color: var(--terminal-green); font-weight: 800; }
+
+  .terminal-header .dots { display: flex; gap: 5px; }
+  .terminal-header .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .terminal-header .dot:nth-child(1) { background: #ef4444; }
+  .terminal-header .dot:nth-child(2) { background: #f59e0b; }
+  .terminal-header .dot:nth-child(3) { background: #22c55e; }
+
+  .terminal-tabs {
+    display: flex; background: var(--surface2); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+
+  .terminal-tab {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 8px 14px;
+    color: var(--text-dim); background: transparent; border: none;
+    border-bottom: 2px solid transparent; cursor: pointer; letter-spacing: 0.5px; transition: all 0.15s;
+  }
+
+  .terminal-tab:hover { color: var(--text); }
+  .terminal-tab.active { color: var(--terminal-green); border-bottom-color: var(--terminal-green); }
+
+  .terminal-editor-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+  .terminal-editor { flex: 1; min-height: 0; overflow: auto; }
+
+  .terminal-editor textarea {
+    width: 100%; height: 100%; min-height: 100%;
+    background: transparent; border: none; color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7;
+    padding: 12px 14px; resize: none; outline: none; tab-size: 2; -moz-tab-size: 2;
+  }
+
+  .terminal-editor textarea::placeholder { color: var(--text-dim); }
+  .terminal-editor textarea::selection { background: rgba(124, 58, 237, 0.3); }
+
+  .terminal-output {
+    flex-shrink: 0; max-height: 140px; overflow-y: auto;
+    border-top: 1px solid var(--border); padding: 10px 14px;
+    font-size: 11px; line-height: 1.6; background: rgba(0,0,0,0.3);
+  }
+
+  .terminal-output .log-line { color: var(--text-dim); }
+  .terminal-output .log-line.error { color: var(--terminal-red); }
+  .terminal-output .log-line.success { color: var(--terminal-green); }
+  .terminal-output .log-line.warn { color: var(--terminal-yellow); }
+  .terminal-output .log-line.info { color: var(--active); }
+
+  .terminal-actions {
+    display: flex; gap: 6px; padding: 10px 14px;
+    background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0;
+  }
+
+  .terminal-actions button {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+    padding: 6px 14px; border-radius: 3px; border: 1px solid var(--border);
+    cursor: pointer; letter-spacing: 0.5px; transition: all 0.15s;
+  }
+
+  .term-run-btn {
+    background: #7c3aed; border-color: #7c3aed !important; color: #fff;
+    box-shadow: 0 0 12px rgba(124, 58, 237, 0.3);
+  }
+
+  .term-run-btn:hover { box-shadow: 0 0 20px rgba(124, 58, 237, 0.4); }
+  .term-run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .term-clear-btn { background: var(--surface2); color: var(--text-dim); }
+  .term-clear-btn:hover { color: var(--text); border-color: var(--text-dim); }
+
+  .stats-bar { padding: 10px 32px; display: flex; gap: 24px; flex-wrap: wrap; align-items: baseline; }
+  .stat { display: flex; align-items: baseline; gap: 6px; }
+  .stat-label { font-size: 9px; color: var(--text-dim); letter-spacing: 1.5px; text-transform: uppercase; }
+  .stat-value { font-size: 16px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+  .stat-value.comparisons { color: var(--compare); }
+  .stat-value.swaps { color: var(--swap); }
+  .stat-value.time { color: var(--sorted); }
+  .complexity { font-size: 10px; color: var(--text-dim); letter-spacing: 0.5px; }
+  .complexity span { color: var(--text); font-weight: 700; }
+  .spacer { flex: 1; }
+
+  .legend { display: flex; gap: 14px; align-items: center; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 9px; color: var(--text-dim); letter-spacing: 0.5px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+  .bottom-bar { padding: 4px 32px 14px; display: flex; gap: 20px; flex-wrap: wrap; align-items: baseline; }
+
+  @media (max-width: 900px) {
+    .main-area.with-terminal { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    .header, .controls, .main-area, .stats-bar, .bottom-bar { padding-left: 14px; padding-right: 14px; }
+    .visualizer, .terminal-panel { height: calc(50vh - 140px); min-height: 180px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>SORT<span>.EXE</span></h1>
+  <div class="tag">Algorithm Visualizer</div>
+</div>
+
+<div class="controls">
+  <button class="algo-btn active" data-algo="bubble">Bubble</button>
+  <button class="algo-btn" data-algo="selection">Selection</button>
+  <button class="algo-btn" data-algo="insertion">Insertion</button>
+  <button class="algo-btn" data-algo="merge">Merge</button>
+  <button class="algo-btn" data-algo="quick">Quick</button>
+  <button class="algo-btn" data-algo="heap">Heap</button>
+  <button class="algo-btn" data-algo="radix">Radix</button>
+  <button class="algo-btn" data-algo="shell">Shell</button>
+  <button class="algo-btn" data-algo="cocktail">Cocktail</button>
+  <button class="algo-btn" data-algo="comb">Comb</button>
+  <button class="algo-btn" data-algo="gnome">Gnome</button>
+  <button class="algo-btn" data-algo="counting">Counting</button>
+  <div class="sep"></div>
+  <button class="algo-btn" id="customAlgoBtn" data-algo="custom">✦ Custom</button>
+  <div class="sep"></div>
+  <div class="slider-group">
+    <label>Size</label>
+    <input type="range" id="sizeSlider" min="10" max="300" value="80">
+    <span class="slider-val" id="sizeVal">80</span>
+  </div>
+  <div class="slider-group">
+    <label>Speed</label>
+    <input type="range" id="speedSlider" min="1" max="100" value="60">
+    <span class="slider-val" id="speedVal">60</span>
+  </div>
+  <div class="sep"></div>
+  <button class="action-btn run" id="runBtn">▶ Sort</button>
+  <button class="action-btn" id="shuffleBtn">Shuffle</button>
+  <button class="action-btn" id="stopBtn">Stop</button>
+  <button class="sound-toggle" id="soundBtn" title="Toggle sound">♪</button>
+</div>
+
+<div class="main-area" id="mainArea">
+  <div class="visualizer" id="visualizer"></div>
+  <div class="terminal-panel" id="terminalPanel">
+    <div class="terminal-header">
+      <span class="title">Custom Sort</span>
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+    <div class="terminal-tabs">
+      <button class="terminal-tab active" data-tab="editor">Editor</button>
+      <button class="terminal-tab" data-tab="api">API Ref</button>
+      <button class="terminal-tab" data-tab="examples">Examples</button>
+    </div>
+    <div class="terminal-editor-wrap">
+      <div class="terminal-editor" id="editorTab">
+        <textarea id="codeEditor" spellcheck="false">// Custom Sort Algorithm
+// Use the API to visualize your sort!
+
+async function customSort(arr) {
+  const n = arr.length;
+
+  for (let i = 0; i < n - 1; i++) {
+    for (let j = 0; j < n - i - 1; j++) {
+      // Compare two elements
+      const cmp = await compare(j, j + 1);
+
+      if (cmp > 0) {
+        // Swap if out of order
+        await swap(j, j + 1);
+      }
+    }
+    // Mark element as sorted
+    await markSorted(n - i - 1);
+  }
+  await markSorted(0);
+}</textarea>
+      </div>
+      <div class="terminal-editor" id="apiTab" style="display:none;overflow-y:auto;padding:14px;font-size:11px;line-height:1.8;color:var(--text-dim);">
+        <div style="color:#fff;font-weight:700;margin-bottom:8px;font-size:13px;">API Reference</div>
+        <div style="color:var(--terminal-green);font-weight:700;margin-top:12px;">arr</div>
+        <div>The array to sort. Read with <span style="color:#fff">arr[i]</span>. Length: <span style="color:#fff">arr.length</span></div>
+        <div style="color:var(--terminal-green);font-weight:700;margin-top:12px;">await compare(i, j)</div>
+        <div>Compares arr[i] vs arr[j]. Returns negative/0/positive. Highlights yellow.</div>
+        <div style="color:var(--terminal-green);font-weight:700;margin-top:12px;">await swap(i, j)</div>
+        <div>Swaps arr[i] and arr[j]. Highlights red.</div>
+        <div style="color:var(--terminal-green);font-weight:700;margin-top:12px;">await set(i, value)</div>
+        <div>Sets arr[i] = value directly. For non-comparison sorts.</div>
+        <div style="color:var(--terminal-green);font-weight:700;margin-top:12px;">await markSorted(i)</div>
+        <div>Marks bar i as sorted (green).</div>
+        <div style="color:var(--terminal-green);font-weight:700;margin-top:12px;">await highlight(i, cls)</div>
+        <div>Highlight bar i: 'comparing', 'swapping', 'pivot', 'active', 'sorted'</div>
+        <div style="color:var(--terminal-green);font-weight:700;margin-top:12px;">await unhighlight(i)</div>
+        <div>Remove all highlights from bar i.</div>
+        <div style="color:var(--terminal-green);font-weight:700;margin-top:12px;">await pause()</div>
+        <div>Pause for one step (respects speed slider).</div>
+        <div style="color:var(--terminal-green);font-weight:700;margin-top:12px;">log(msg) / warn(msg) / error(msg)</div>
+        <div>Print to output console.</div>
+      </div>
+      <div class="terminal-editor" id="examplesTab" style="display:none;overflow-y:auto;padding:14px;font-size:11px;line-height:1.7;color:var(--text-dim);">
+        <div style="color:#fff;font-weight:700;margin-bottom:10px;font-size:13px;">Examples — click to load</div>
+        <div style="color:var(--pivot);font-weight:700;margin-top:10px;cursor:pointer;text-decoration:underline;" onclick="loadExample('selection')">▸ Selection Sort</div>
+<pre style="color:var(--text);margin:6px 0 10px;font-size:11px;line-height:1.5">async function customSort(arr) {
+  for (let i = 0; i &lt; arr.length-1; i++) {
+    let min = i;
+    await highlight(i, 'active');
+    for (let j = i+1; j &lt; arr.length; j++)
+      if ((await compare(j, min)) &lt; 0) min = j;
+    await unhighlight(i);
+    if (min !== i) await swap(i, min);
+    await markSorted(i);
+  }
+  await markSorted(arr.length-1);
+}</pre>
+        <div style="color:var(--pivot);font-weight:700;margin-top:10px;cursor:pointer;text-decoration:underline;" onclick="loadExample('pancake')">▸ Pancake Sort</div>
+<pre style="color:var(--text);margin:6px 0 10px;font-size:11px;line-height:1.5">async function customSort(arr) {
+  for (let size = arr.length; size > 1; size--) {
+    let maxIdx = 0;
+    for (let i = 1; i &lt; size; i++)
+      if ((await compare(i, maxIdx)) > 0) maxIdx = i;
+    if (maxIdx !== size-1) {
+      for (let l=0, r=maxIdx; l&lt;r; l++, r--)
+        await swap(l, r);
+      for (let l=0, r=size-1; l&lt;r; l++, r--)
+        await swap(l, r);
+    }
+    await markSorted(size-1);
+  }
+  await markSorted(0);
+}</pre>
+        <div style="color:var(--pivot);font-weight:700;margin-top:10px;cursor:pointer;text-decoration:underline;" onclick="loadExample('bogo')">▸ Bogo Sort (small arrays only!)</div>
+<pre style="color:var(--text);margin:6px 0 10px;font-size:11px;line-height:1.5">async function customSort(arr) {
+  function isSorted() {
+    for (let i = 1; i &lt; arr.length; i++)
+      if (arr[i] &lt; arr[i-1]) return false;
+    return true;
+  }
+  let attempts = 0;
+  while (!isSorted()) {
+    for (let i = arr.length-1; i > 0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      await swap(i, j);
+    }
+    log("Attempt " + ++attempts);
+  }
+}</pre>
+      </div>
+    </div>
+    <div class="terminal-output" id="terminalOutput">
+      <div class="log-line info">// Ready. Write your sort and hit Run.</div>
+    </div>
+    <div class="terminal-actions">
+      <button class="term-run-btn" id="termRunBtn">▶ Run Custom</button>
+      <button class="term-clear-btn" id="termClearBtn">Clear Log</button>
+    </div>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><span class="stat-label">Comparisons</span><span class="stat-value comparisons" id="statComparisons">0</span></div>
+  <div class="stat"><span class="stat-label">Swaps</span><span class="stat-value swaps" id="statSwaps">0</span></div>
+  <div class="stat"><span class="stat-label">Time</span><span class="stat-value time" id="statTime">0ms</span></div>
+  <div class="stat"><span class="stat-label">Status</span><span class="stat-value" id="statStatus">IDLE</span></div>
+  <div class="spacer"></div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--active)"></div>Default</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--compare)"></div>Compare</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--swap)"></div>Swap</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--pivot)"></div>Pivot</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--sorted)"></div>Sorted</div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <span class="complexity">Best: <span id="cBest">O(n)</span></span>
+  <span class="complexity">Avg: <span id="cAvg">O(n²)</span></span>
+  <span class="complexity">Worst: <span id="cWorst">O(n²)</span></span>
+  <span class="complexity">Space: <span id="cSpace">O(1)</span></span>
+</div>
+
+<script>
+// ═══════════ AUDIO ═══════════
+let audioCtx=null, soundOn=false;
+function initAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)()}
+function playTone(f,d=.05){if(!soundOn||!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='sine';o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(.03,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.start(audioCtx.currentTime);o.stop(audioCtx.currentTime+d)}
+
+// ═══════════ STATE ═══════════
+let array=[],bars=[],running=false,stopRequested=false,selectedAlgo='bubble',comparisons=0,swapCount=0,startTime=0;
+const vizEl=document.getElementById('visualizer');
+
+const complexities={
+  bubble:{best:'O(n)',avg:'O(n²)',worst:'O(n²)',space:'O(1)'},
+  selection:{best:'O(n²)',avg:'O(n²)',worst:'O(n²)',space:'O(1)'},
+  insertion:{best:'O(n)',avg:'O(n²)',worst:'O(n²)',space:'O(1)'},
+  merge:{best:'O(n log n)',avg:'O(n log n)',worst:'O(n log n)',space:'O(n)'},
+  quick:{best:'O(n log n)',avg:'O(n log n)',worst:'O(n²)',space:'O(log n)'},
+  heap:{best:'O(n log n)',avg:'O(n log n)',worst:'O(n log n)',space:'O(1)'},
+  radix:{best:'O(nk)',avg:'O(nk)',worst:'O(nk)',space:'O(n+k)'},
+  shell:{best:'O(n log n)',avg:'O(n^1.25)',worst:'O(n²)',space:'O(1)'},
+  cocktail:{best:'O(n)',avg:'O(n²)',worst:'O(n²)',space:'O(1)'},
+  comb:{best:'O(n log n)',avg:'O(n²/2^p)',worst:'O(n²)',space:'O(1)'},
+  gnome:{best:'O(n)',avg:'O(n²)',worst:'O(n²)',space:'O(1)'},
+  counting:{best:'O(n+k)',avg:'O(n+k)',worst:'O(n+k)',space:'O(k)'},
+  custom:{best:'—',avg:'—',worst:'—',space:'—'},
+};
+
+// ═══════════ DELAY ═══════════
+function getDelay(){const v=parseInt(document.getElementById('speedSlider').value);return Math.max(0,Math.floor(200*Math.pow(.96,v)))}
+function sleep(ms){return new Promise(r=>{if(ms<=0){requestAnimationFrame(r);return}setTimeout(r,ms)})}
+
+// ═══════════ ARRAY ═══════════
+function generateArray(){const n=parseInt(document.getElementById('sizeSlider').value);array=[];for(let i=1;i<=n;i++)array.push(i);shuffleArray(array);renderBars()}
+function shuffleArray(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}
+function renderBars(){vizEl.innerHTML='';bars=[];const m=array.length;array.forEach(v=>{const b=document.createElement('div');b.className='bar';b.style.height=`${(v/m)*100}%`;vizEl.appendChild(b);bars.push(b)})}
+function updateBar(i){if(bars[i])bars[i].style.height=`${(array[i]/array.length)*100}%`}
+function clearClasses(){bars.forEach(b=>b.classList.remove('comparing','swapping','sorted','pivot','active'))}
+
+// ═══════════ STATS ═══════════
+function updateStats(){document.getElementById('statComparisons').textContent=comparisons.toLocaleString();document.getElementById('statSwaps').textContent=swapCount.toLocaleString();document.getElementById('statTime').textContent=`${Date.now()-startTime}ms`}
+function setStatus(s){document.getElementById('statStatus').textContent=s}
+function updateComplexity(){const c=complexities[selectedAlgo];document.getElementById('cBest').textContent=c.best;document.getElementById('cAvg').textContent=c.avg;document.getElementById('cWorst').textContent=c.worst;document.getElementById('cSpace').textContent=c.space}
+
+// ═══════════ SHARED API ═══════════
+async function compare(i,j){comparisons++;bars[i]?.classList.add('comparing');bars[j]?.classList.add('comparing');playTone(200+(array[i]/array.length)*800,.04);updateStats();await sleep(getDelay());bars[i]?.classList.remove('comparing');bars[j]?.classList.remove('comparing');if(stopRequested)throw'stop';return array[i]-array[j]}
+async function swap(i,j){swapCount++;[array[i],array[j]]=[array[j],array[i]];bars[i]?.classList.add('swapping');bars[j]?.classList.add('swapping');updateBar(i);updateBar(j);playTone(300+(array[i]/array.length)*600,.05);updateStats();await sleep(getDelay());bars[i]?.classList.remove('swapping');bars[j]?.classList.remove('swapping');if(stopRequested)throw'stop'}
+async function set(i,v){swapCount++;array[i]=v;updateBar(i);bars[i]?.classList.add('swapping');playTone(200+(v/array.length)*800,.03);updateStats();await sleep(getDelay()/2);bars[i]?.classList.remove('swapping');if(stopRequested)throw'stop'}
+async function markSorted(i){bars[i]?.classList.add('sorted');playTone(400+(array[i]/array.length)*800,.03)}
+async function highlight(i,c){bars[i]?.classList.add(c);await sleep(getDelay()/2)}
+async function unhighlight(i){bars[i]?.classList.remove('comparing','swapping','sorted','pivot','active')}
+async function pause(){updateStats();await sleep(getDelay());if(stopRequested)throw'stop'}
+async function finishAnimation(){for(let i=0;i<bars.length;i++){bars[i]?.classList.add('sorted');playTone(200+(i/bars.length)*1000,.03);await sleep(Math.max(1,Math.floor(400/bars.length)))}}
+
+// ═══════════ ALGORITHMS ═══════════
+async function bubbleSort(){const n=array.length;for(let i=0;i<n-1;i++){let s=false;for(let j=0;j<n-i-1;j++){if((await compare(j,j+1))>0){await swap(j,j+1);s=true}}await markSorted(n-i-1);if(!s)break}await markSorted(0)}
+
+async function selectionSort(){const n=array.length;for(let i=0;i<n-1;i++){let m=i;bars[i]?.classList.add('active');for(let j=i+1;j<n;j++)if((await compare(j,m))<0)m=j;bars[i]?.classList.remove('active');if(m!==i)await swap(i,m);await markSorted(i)}await markSorted(array.length-1)}
+
+async function insertionSort(){for(let i=1;i<array.length;i++){let j=i;while(j>0&&(await compare(j,j-1))<0){await swap(j,j-1);j--}}}
+
+async function mergeSort(){await msh(0,array.length-1)}
+async function msh(l,r){if(l>=r)return;const m=Math.floor((l+r)/2);await msh(l,m);await msh(m+1,r);await mg(l,m,r)}
+async function mg(l,m,r){const L=array.slice(l,m+1),R=array.slice(m+1,r+1);let i=0,j=0,k=l;while(i<L.length&&j<R.length){comparisons++;bars[k]?.classList.add('comparing');playTone(200+(array[k]/array.length)*800,.03);updateStats();await sleep(getDelay());bars[k]?.classList.remove('comparing');if(stopRequested)throw'stop';if(L[i]<=R[j]){array[k]=L[i];i++}else{array[k]=R[j];j++;swapCount++}updateBar(k);bars[k]?.classList.add('swapping');await sleep(getDelay()/2);bars[k]?.classList.remove('swapping');k++}while(i<L.length){array[k]=L[i];updateBar(k);i++;k++}while(j<R.length){array[k]=R[j];updateBar(k);j++;k++}}
+
+async function quickSort(){await qsh(0,array.length-1)}
+async function qsh(lo,hi){if(lo>=hi){if(lo>=0&&lo<bars.length)await markSorted(lo);return}const p=await pt(lo,hi);await markSorted(p);await qsh(lo,p-1);await qsh(p+1,hi)}
+async function pt(lo,hi){bars[hi]?.classList.add('pivot');let i=lo-1;for(let j=lo;j<hi;j++)if((await compare(j,hi))<0){i++;if(i!==j)await swap(i,j)}bars[hi]?.classList.remove('pivot');if(i+1!==hi)await swap(i+1,hi);return i+1}
+
+async function heapSort(){const n=array.length;for(let i=Math.floor(n/2)-1;i>=0;i--)await hf(n,i);for(let i=n-1;i>0;i--){await swap(0,i);await markSorted(i);await hf(i,0)}await markSorted(0)}
+async function hf(n,i){let l=i;const a=2*i+1,b=2*i+2;if(a<n&&(await compare(a,l))>0)l=a;if(b<n&&(await compare(b,l))>0)l=b;if(l!==i){await swap(i,l);await hf(n,l)}}
+
+async function radixSort(){const mx=Math.max(...array);let e=1;while(Math.floor(mx/e)>0){await csd(e);e*=10}}
+async function csd(e){const n=array.length,o=new Array(n),c=new Array(10).fill(0);for(let i=0;i<n;i++){const d=Math.floor(array[i]/e)%10;c[d]++;bars[i]?.classList.add('comparing');comparisons++;playTone(200+d*100,.03);updateStats();await sleep(getDelay()/2);bars[i]?.classList.remove('comparing');if(stopRequested)throw'stop'}for(let i=1;i<10;i++)c[i]+=c[i-1];for(let i=n-1;i>=0;i--){const d=Math.floor(array[i]/e)%10;o[c[d]-1]=array[i];c[d]--}for(let i=0;i<n;i++){array[i]=o[i];updateBar(i);bars[i]?.classList.add('swapping');swapCount++;playTone(200+(array[i]/n)*800,.03);updateStats();await sleep(getDelay()/2);bars[i]?.classList.remove('swapping');if(stopRequested)throw'stop'}}
+
+async function shellSort(){const n=array.length;let g=Math.floor(n/2);while(g>0){for(let i=g;i<n;i++){let j=i;while(j>=g&&(await compare(j,j-g))<0){await swap(j,j-g);j-=g}}g=Math.floor(g/2)}}
+
+async function cocktailSort(){let s=0,e=array.length-1,sw=true;while(sw){sw=false;for(let i=s;i<e;i++)if((await compare(i,i+1))>0){await swap(i,i+1);sw=true}if(!sw)break;await markSorted(e);e--;sw=false;for(let i=e;i>s;i--)if((await compare(i,i-1))<0){await swap(i,i-1);sw=true}await markSorted(s);s++}}
+
+async function combSort(){const n=array.length;let g=n,sw=true;while(g>1||sw){g=Math.max(1,Math.floor(g/1.3));sw=false;for(let i=0;i+g<n;i++)if((await compare(i,i+g))>0){await swap(i,i+g);sw=true}}}
+
+async function gnomeSort(){let i=0;while(i<array.length){if(i===0||(await compare(i,i-1))>=0)i++;else{await swap(i,i-1);i--}}}
+
+async function countingSort(){const n=array.length,mx=Math.max(...array),c=new Array(mx+1).fill(0);for(let i=0;i<n;i++){c[array[i]]++;bars[i]?.classList.add('comparing');comparisons++;playTone(200+(array[i]/n)*800,.03);updateStats();await sleep(getDelay()/2);bars[i]?.classList.remove('comparing');if(stopRequested)throw'stop'}let idx=0;for(let v=0;v<=mx;v++)while(c[v]>0){array[idx]=v;updateBar(idx);bars[idx]?.classList.add('swapping');swapCount++;playTone(200+(v/n)*800,.03);updateStats();await sleep(getDelay()/2);bars[idx]?.classList.remove('swapping');if(stopRequested)throw'stop';c[v]--;idx++}}
+
+const algorithms={bubble:bubbleSort,selection:selectionSort,insertion:insertionSort,merge:mergeSort,quick:quickSort,heap:heapSort,radix:radixSort,shell:shellSort,cocktail:cocktailSort,comb:combSort,gnome:gnomeSort,counting:countingSort};
+
+// ═══════════ RUN ═══════════
+async function run(){
+  if(running)return;
+  running=true;stopRequested=false;comparisons=0;swapCount=0;startTime=Date.now();clearClasses();
+  document.getElementById('runBtn').disabled=true;
+  document.getElementById('termRunBtn').disabled=true;
+  setStatus('SORTING...');
+  try{
+    if(selectedAlgo==='custom')await runCustomSort();
+    else await algorithms[selectedAlgo]();
+    if(!stopRequested){await finishAnimation();setStatus('DONE');updateStats()}
+  }catch(e){
+    if(e==='stop'){setStatus('STOPPED');clearClasses()}
+    else{setStatus('ERROR');termLog(String(e),'error')}
+  }
+  running=false;
+  document.getElementById('runBtn').disabled=false;
+  document.getElementById('termRunBtn').disabled=false;
+}
+
+// ═══════════ CUSTOM SORT ═══════════
+const outputEl=document.getElementById('terminalOutput');
+function termLog(msg,type='log'){const l=document.createElement('div');l.className=`log-line ${type==='error'?'error':type==='warn'?'warn':type==='success'?'success':type==='info'?'info':''}`;l.textContent=`${type==='error'?'✗':type==='warn'?'⚠':type==='success'?'✓':'›'} ${msg}`;outputEl.appendChild(l);outputEl.scrollTop=outputEl.scrollHeight}
+
+async function runCustomSort(){
+  const code=document.getElementById('codeEditor').value;
+  termLog('Compiling...','info');
+  const AF=Object.getPrototypeOf(async function(){}).constructor;
+  let fn;
+  try{
+    const w=`const log=(...a)=>__log(a.join(' '));const warn=(...a)=>__warn(a.join(' '));const error=(...a)=>__error(a.join(' '));${code}\nif(typeof customSort!=='function')throw new Error('Define: async function customSort(arr){...}');await customSort(__arr);`;
+    fn=new AF('__arr','compare','swap','set','markSorted','highlight','unhighlight','pause','__log','__warn','__error',w);
+  }catch(e){termLog(`Syntax error: ${e.message}`,'error');throw e}
+  termLog('Running...','info');
+  const t0=performance.now();
+  await fn(array,compare,swap,set,markSorted,highlight,unhighlight,pause,m=>termLog(m),m=>termLog(m,'warn'),m=>termLog(m,'error'));
+  termLog(`Done in ${Math.round(performance.now()-t0)}ms — ${comparisons} comps, ${swapCount} swaps`,'success');
+}
+
+function loadExample(name){
+  const ex={
+    selection:`async function customSort(arr) {\n  for (let i = 0; i < arr.length - 1; i++) {\n    let min = i;\n    await highlight(i, 'active');\n    for (let j = i + 1; j < arr.length; j++)\n      if ((await compare(j, min)) < 0) min = j;\n    await unhighlight(i);\n    if (min !== i) await swap(i, min);\n    await markSorted(i);\n  }\n  await markSorted(arr.length - 1);\n}`,
+    pancake:`async function customSort(arr) {\n  for (let size = arr.length; size > 1; size--) {\n    let maxIdx = 0;\n    for (let i = 1; i < size; i++)\n      if ((await compare(i, maxIdx)) > 0) maxIdx = i;\n    if (maxIdx !== size - 1) {\n      for (let l = 0, r = maxIdx; l < r; l++, r--)\n        await swap(l, r);\n      for (let l = 0, r = size - 1; l < r; l++, r--)\n        await swap(l, r);\n    }\n    await markSorted(size - 1);\n  }\n  await markSorted(0);\n}`,
+    bogo:`async function customSort(arr) {\n  function isSorted() {\n    for (let i = 1; i < arr.length; i++)\n      if (arr[i] < arr[i-1]) return false;\n    return true;\n  }\n  let attempts = 0;\n  while (!isSorted()) {\n    for (let i = arr.length - 1; i > 0; i--) {\n      const j = Math.floor(Math.random() * (i + 1));\n      await swap(i, j);\n    }\n    log("Attempt " + ++attempts);\n  }\n}`,
+  };
+  document.getElementById('codeEditor').value=ex[name]||'';
+  document.querySelectorAll('.terminal-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.terminal-tab[data-tab="editor"]').classList.add('active');
+  document.getElementById('editorTab').style.display='';
+  document.getElementById('apiTab').style.display='none';
+  document.getElementById('examplesTab').style.display='none';
+}
+
+// ═══════════ EVENTS ═══════════
+document.querySelectorAll('.algo-btn:not(#customAlgoBtn)').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    if(running)return;
+    document.querySelectorAll('.algo-btn').forEach(b=>{b.classList.remove('active');b.classList.remove('custom-active')});
+    btn.classList.add('active');selectedAlgo=btn.dataset.algo;updateComplexity();
+    document.getElementById('terminalPanel').classList.remove('visible');
+    document.getElementById('mainArea').classList.remove('with-terminal');
+  });
+});
+
+document.getElementById('customAlgoBtn').addEventListener('click',()=>{
+  if(running)return;
+  document.querySelectorAll('.algo-btn').forEach(b=>{b.classList.remove('active');b.classList.remove('custom-active')});
+  document.getElementById('customAlgoBtn').classList.add('custom-active');
+  selectedAlgo='custom';updateComplexity();
+  document.getElementById('terminalPanel').classList.add('visible');
+  document.getElementById('mainArea').classList.add('with-terminal');
+});
+
+document.querySelectorAll('.terminal-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.terminal-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const w=tab.dataset.tab;
+    document.getElementById('editorTab').style.display=w==='editor'?'':'none';
+    document.getElementById('apiTab').style.display=w==='api'?'':'none';
+    document.getElementById('examplesTab').style.display=w==='examples'?'':'none';
+  });
+});
+
+document.getElementById('runBtn').addEventListener('click',run);
+document.getElementById('termRunBtn').addEventListener('click',()=>{
+  if(selectedAlgo!=='custom'){document.querySelectorAll('.algo-btn').forEach(b=>{b.classList.remove('active');b.classList.remove('custom-active')});document.getElementById('customAlgoBtn').classList.add('custom-active');selectedAlgo='custom';updateComplexity()}run()
+});
+document.getElementById('shuffleBtn').addEventListener('click',()=>{if(running)return;generateArray();comparisons=0;swapCount=0;document.getElementById('statComparisons').textContent='0';document.getElementById('statSwaps').textContent='0';document.getElementById('statTime').textContent='0ms';setStatus('IDLE')});
+document.getElementById('stopBtn').addEventListener('click',()=>{stopRequested=true});
+document.getElementById('sizeSlider').addEventListener('input',function(){document.getElementById('sizeVal').textContent=this.value;if(!running)generateArray()});
+document.getElementById('speedSlider').addEventListener('input',function(){document.getElementById('speedVal').textContent=this.value});
+document.getElementById('soundBtn').addEventListener('click',function(){initAudio();soundOn=!soundOn;this.classList.toggle('on',soundOn);this.textContent=soundOn?'♫':'♪'});
+document.getElementById('termClearBtn').addEventListener('click',()=>{outputEl.innerHTML='<div class="log-line info">// Cleared.</div>'});
+document.getElementById('codeEditor').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const t=e.target,s=t.selectionStart,end=t.selectionEnd;t.value=t.value.substring(0,s)+'  '+t.value.substring(end);t.selectionStart=t.selectionEnd=s+2}});
+window.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;if(e.code==='Space'&&!running){e.preventDefault();run()}if(e.code==='KeyR'&&!running)generateArray()});
+
+generateArray();updateComplexity();
+</script>
+</body>
+</html>
